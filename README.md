@@ -1,8 +1,8 @@
 # Cell Segmentation Platform
 
-AI-powered cell segmentation using [Cellpose](https://github.com/MouseLand/cellpose). Upload microscopy images, adjust parameters, and download segmentation masks — all from a browser, without sending data outside your network.
+A multi-user web platform for segmenting microscopy images with [Cellpose](https://github.com/MouseLand/cellpose). Researchers can review results in the browser, export masks and revisit previous analyses.
 
-> **Thesis context**: This POC demonstrates a GDPR-compliant on-premise alternative to cloud-hosted tools such as the HuggingFace Cellpose Space, where image data never leaves the lab infrastructure.
+I built this prototype for my master’s thesis to keep image processing and storage on the lab’s own infrastructure. The application uses FastAPI, Gradio and PostgreSQL.
 
 ---
 
@@ -18,6 +18,7 @@ AI-powered cell segmentation using [Cellpose](https://github.com/MouseLand/cellp
 8. [API Reference](#api-reference)
 9. [Project Structure](#project-structure)
 10. [Status](#status)
+11. [License](#license)
 
 ---
 
@@ -49,36 +50,36 @@ PostgreSQL  (port 5432)
 
 The Model Container and Database are **never exposed to the host** — internal-only services. All external traffic enters only through the App Container (local) or the Ingress (Kubernetes).
 
-For the full architectural discussion see [document/architecture_guide.md](document/architecture_guide.md) and [document/system_design.md](document/system_design.md).
+The [Compose file](compose.yaml) and [Helm chart](helm-chart/) show how the services connect in the local and Kubernetes environments.
 
 ### System Architecture Diagram
 
-![Architecture](Galley/fig_ch3_architecture.png)
+![Architecture](Gallery/fig_ch3_architecture.png)
 
 ---
 
 ## Screenshots
 
 ### Landing Page
-![Landing page](Galley/01_landing_page.png)
+![Landing page](Gallery/01_landing_page.png)
 
 ### Sign In & Register
 <p float="left">
-  <img src="Galley/02_signin_page.png" width="48%" alt="Sign-in page"/>
-  <img src="Galley/09_register_page.png" width="48%" alt="Register page"/>
+  <img src="Gallery/02_signin_page.png" width="48%" alt="Sign-in page"/>
+  <img src="Gallery/09_register_page.png" width="48%" alt="Register page"/>
 </p>
 
 ### Main UI — Upload & Segment
 <p float="left">
-  <img src="Galley/06_image_uploaded.png" width="48%" alt="Image uploaded"/>
-  <img src="Galley/07_after_segment_click.png" width="48%" alt="After segment click"/>
+  <img src="Gallery/06_image_uploaded.png" width="48%" alt="Image uploaded"/>
+  <img src="Gallery/07_after_segment_click.png" width="48%" alt="After segment click"/>
 </p>
 
 ### Segmentation Result
-![Segmentation result](Galley/07_segmentation_result.png)
+![Segmentation result](Gallery/07_segmentation_result.png)
 
 ### History Tab
-![History tab](Galley/08_history_tab.png)
+![History tab](Gallery/08_history_tab.png)
 
 ---
 
@@ -105,8 +106,8 @@ For the full architectural discussion see [document/architecture_guide.md](docum
 
 ```bash
 # 1. Clone the repository
-git clone https://gitlab.gwdg.de/ostfalia-maschinenbau/gradio-cell-segmentation-thesis.git
-cd gradio-cell-segmentation-thesis
+git clone https://github.com/SepehrMortazavi/cell_segmentation_platfoarm.git cell_segmentation_platform
+cd cell_segmentation_platform
 
 # 2. Create your local environment file
 cp .env.example .env
@@ -176,7 +177,7 @@ APP_URL=http://localhost:8001 pytest tests/ -v
 
 ### How the CI/CD Pipeline Works
 
-Every push to `main` triggers:
+On the university GitLab instance, pushes to `main` run the [GitLab CI pipeline](.gitlab-ci.yml). This GitHub repository does not run that pipeline.
 
 ```
 test  →  build  →  deploy  →  verify
@@ -346,10 +347,9 @@ All endpoints are on the **Model Container** (internal only — not exposed to t
 ├── compose.yaml             # Local development (CPU)
 ├── .gitlab-ci.yml           # CI/CD pipeline
 ├── .env.example             # Environment variable template
+├── Gallery/                 # Screenshots and architecture diagram
 ├── CHANGELOG.md
-└── document/
-    ├── system_design.md     # System design specification
-    └── architecture_guide.md  # Comprehensive architecture guide
+└── LICENSE                  # MIT License
 ```
 
 ---
@@ -374,6 +374,4 @@ All endpoints are on the **Model Container** (internal only — not exposed to t
 
 ## License
 
-To be determined.
-
-
+The original code in this repository is available under the [MIT License](LICENSE). Third-party libraries and model weights retain their respective licenses.
