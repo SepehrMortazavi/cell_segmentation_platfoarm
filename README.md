@@ -1,5 +1,8 @@
 # Cell Segmentation Platform
 
+[![CI](https://github.com/SepehrMortazavi/cell_segmentation_platfoarm/actions/workflows/ci.yml/badge.svg)](https://github.com/SepehrMortazavi/cell_segmentation_platfoarm/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 A multi-user web platform for segmenting microscopy images with [Cellpose](https://github.com/MouseLand/cellpose). Researchers can review results in the browser, export masks and revisit previous analyses.
 
 I built this prototype for my master’s thesis to keep image processing and storage on the lab’s own infrastructure. The application uses FastAPI, Gradio and PostgreSQL.
@@ -18,7 +21,8 @@ I built this prototype for my master’s thesis to keep image processing and sto
 8. [API Reference](#api-reference)
 9. [Project Structure](#project-structure)
 10. [Status](#status)
-11. [License](#license)
+11. [Limits](#limits)
+12. [License](#license)
 
 ---
 
@@ -26,20 +30,12 @@ I built this prototype for my master’s thesis to keep image processing and sto
 
 Three independent services, one internal network:
 
-```
-Browser
-  │  HTTPS
-  ▼
-Ingress (nginx + cert-manager TLS)          ← Kubernetes only
-  │
-  ▼
-App Container  (Gradio + FastAPI, port 8001)
-  │  HTTP (internal cluster network only)
-  ▼
-Model Container  (FastAPI + Cellpose, port 8000)
-  │  psycopg2
-  ▼
-PostgreSQL  (port 5432)
+```mermaid
+flowchart LR
+    B[Browser] -->|HTTPS| I[Ingress<br>Kubernetes only]
+    I --> A[App container<br>Gradio and FastAPI]
+    A -->|internal| M[Model container<br>FastAPI and Cellpose]
+    M --> D[(PostgreSQL<br>accounts and history)]
 ```
 
 | Service | Technology | Responsibility |
@@ -91,7 +87,7 @@ The [Compose file](compose.yaml) and [Helm chart](helm-chart/) show how the serv
 | Machine | Any laptop (macOS/Linux/WSL2) | Kubernetes cluster with GPU |
 | GPU | No — CPU only | Yes — NVIDIA GPU |
 | Command | `docker compose up --build` | `helm upgrade --install …` via GitLab CI |
-| URL | `http://localhost:8001` | `https://cellpose-poc.g007.imec.local` |
+| URL | `http://localhost:8001` | `https://cellpose.example.org` |
 
 ---
 
@@ -177,7 +173,7 @@ APP_URL=http://localhost:8001 pytest tests/ -v
 
 ### How the CI/CD Pipeline Works
 
-On the university GitLab instance, pushes to `main` run the [GitLab CI pipeline](.gitlab-ci.yml). This GitHub repository does not run that pipeline.
+On the university GitLab instance, pushes to `main` run the [GitLab CI pipeline](.gitlab-ci.yml). This GitHub repository does not run that pipeline. It runs the unit tests and checks the Helm chart with [GitHub Actions](.github/workflows/ci.yml).
 
 ```
 test  →  build  →  deploy  →  verify
@@ -185,7 +181,7 @@ test  →  build  →  deploy  →  verify
 
 | Stage | What happens |
 |---|---|
-| **test** | Runs 31 unit tests using a stubbed Cellpose (no GPU needed) |
+| **test** | Runs 33 unit tests using a stubbed Cellpose (no GPU needed) |
 | **build** | Kaniko builds and pushes both Docker images to the MicroK8s registry |
 | **deploy** | `helm upgrade --install` with a 12-minute timeout |
 | **verify** | Dumps pod status, logs, and a live health check — always runs |
@@ -200,7 +196,7 @@ helm upgrade --install cellpose-poc ./helm-chart \
   --set-string app.image.tag=<tag> \
   --set-string model.image.repository=localhost:32000/cellpose-poc-model \
   --set-string model.image.tag=<model-tag> \
-  --set-string ingress.host=cellpose-poc.g007.imec.local \
+  --set-string ingress.host=cellpose.example.org \
   --set-string db.password=<secure-password> \
   --namespace cellpose-poc \
   --create-namespace \
@@ -215,7 +211,7 @@ The `db.password` value is injected into a Kubernetes `Secret` and never stored 
 Once deployed:
 
 ```
-https://cellpose-poc.g007.imec.local
+https://cellpose.example.org
 ```
 
 TLS is provisioned automatically by cert-manager using the `ca-issuer` ClusterIssuer.
@@ -331,7 +327,7 @@ All endpoints are on the **Model Container** (internal only — not exposed to t
 ├── Model_container/
 │   ├── cellpose_api/
 │   │   └── app.py           # FastAPI segmentation API
-│   ├── tests/               # Unit tests (31 tests, no GPU required)
+│   ├── tests/               # Unit tests (33 tests, no GPU required)
 │   ├── Dockerfile
 │   └── requirements.txt
 │
@@ -369,6 +365,14 @@ All endpoints are on the **Model Container** (internal only — not exposed to t
 | Local dev via `docker compose up --build` | ✅ Done |
 | Server/GPU deploy via Helm + GitLab CI | ✅ Done |
 | Security headers + K8s Secret for DB password | ✅ Done |
+
+---
+
+## Limits
+
+* The unit tests replace Cellpose with a stub. They check the interface of the service, not the quality of the segmentation.
+* The quality was assessed by looking at the results. There is no benchmark against annotated images yet.
+* Inference runs one image at a time.
 
 ---
 

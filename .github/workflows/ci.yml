@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Unit tests of the model service
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: Model_container/cellpose_api
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv venv --python 3.11
+      - run: uv pip install -r Model_container/tests/requirements-test.txt
+      - run: uv run --no-project pytest Model_container/tests -v
+
+  helm:
+    name: Helm chart
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: helm lint helm-chart --set db.password=test
+      - run: helm template test helm-chart --set db.password=test > /dev/null
